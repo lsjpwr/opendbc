@@ -23,8 +23,8 @@
 #define TESLA_STEERING_DISENGAGE_TORQUE 500 // cNm
 
 static uint8_t tesla_get_counter(const CANPacket_t *msg) {
-  // default: 0x257, 0x145, 0x286, 0x311
-  // Signal: DI_speedCounter, ESP_statusCounter, DI_locStatusCounter, UI_warningCounter
+  // default: 0x257, 0x118, 0x145, 0x286, 0x311
+  // Signal: DI_speedCounter, DI_systemStatusCounter, ESP_statusCounter, DI_locStatusCounter, UI_warningCounter
   uint8_t cnt = msg->data[1] & 0x0FU;
   if (msg->addr == 0x2b9U) {
     // Signal: DAS_controlCounter
@@ -46,8 +46,8 @@ static uint8_t tesla_get_counter(const CANPacket_t *msg) {
 }
 
 static uint32_t tesla_get_checksum_byte(const uint32_t addr) {
-  // default: 0x257, 0x145, 0x286, 0x311
-  // Signal: DI_speedChecksum, ESP_statusChecksum, DI_locStatusChecksum, UI_warningChecksum
+  // default: 0x257, 0x118, 0x145, 0x286, 0x311
+  // Signal: DI_speedChecksum, DI_systemStatusChecksum, ESP_statusChecksum, DI_locStatusChecksum, UI_warningChecksum
   uint32_t checksum_byte = 0U;
   if ((addr == 0x370U) || (addr == 0x2b9U) || (addr == 0x155U)) {
     // Signal: EPAS3S_sysStatusChecksum, DAS_controlChecksum, ESP_wheelRotationChecksum
