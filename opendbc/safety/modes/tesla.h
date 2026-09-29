@@ -160,10 +160,14 @@ static void tesla_rx_hook(const CANPacket_t *msg) {
 
   // Cruise and Summon state
   if (msg_matches(msg, 0x286U, 0U)) {
-    // Summon state
-    uint8_t autopark_state = (msg->data[3] >> 1) & 0x0FU;  // DI_autoparkState (used by Summon, not actually used by autopark)
-    bool tesla_summon_now = (autopark_state == 3U) ||  // ACTIVE
+    // Summon state. The 2026+ Model Y reports Autopark here too. STARTED, PAUSED and RESUMED are part of
+    // the maneuver, so stock keeps control through a pause
+    uint8_t autopark_state = (msg->data[3] >> 1) & 0x0FU;  // DI_autoparkState
+    bool tesla_summon_now = (autopark_state == 2U) ||  // STARTED
+                            (autopark_state == 3U) ||  // ACTIVE
                             (autopark_state == 4U) ||  // COMPLETE
+                            (autopark_state == 5U) ||  // PAUSED
+                            (autopark_state == 7U) ||  // RESUMED
                             (autopark_state == 9U);    // SELFPARK_STARTED
 
     tesla_latch_rising_edge(tesla_summon_now, &safety.tesla_summon_prev, &safety.tesla_summon, safety.cruise_engaged_prev);
