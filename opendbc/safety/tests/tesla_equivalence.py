@@ -19,6 +19,7 @@ import sys
 
 TESLA = 10  # CarParams.SafetyModel.tesla
 SP_VEHICLE_BUS, SP_MADS_3_FINGER = 1, 2
+# param bit 2 is LEGACY_DAS_STEERING in lsjpwr/opendbc up to 62253f0ec and FSD_14 in sunnypilot's tree, which no car sets
 LONGITUDINAL, LEGACY_DAS_STEERING, HW4_GEN2 = 1, 2, 4
 
 # safety param, safety param SP, MADS (enable, disengage lateral on brake, pause lateral on brake)

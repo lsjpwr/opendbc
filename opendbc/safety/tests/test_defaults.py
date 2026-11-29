@@ -299,28 +299,24 @@ class TestSafetyConfigs(unittest.TestCase):
 
 
 # sunnypilot: the MADS state and settings are in both copies
-class TestSafetyCopiesSP(common.SafetyTestBase):
+class TestSafetyCopiesSP(SafetyRedundancyBase):
   SAFETY_MODEL = CarParams.SafetyModel.tesla
 
   def test_cffi_layout(self):
     # the packed MADS enums are one byte for cffi too, the redundancy tests rely on the same layout
     self.assertEqual(ffi.sizeof("SafetyCopy"), self.safety.get_safety_copy_size())
     self.assertEqual(ffi.offsetof("SafetyState", "m_mads_state"), self.safety.get_safety_state_mads_offset())
-    self.assertEqual(ffi.offsetof("SafetyState", "heartbeat_engaged_mads_mismatches"), self.safety.get_safety_state_last_offset())
-    self.assertEqual(ffi.offsetof("SafetySetup", "tesla_mads_screen_button_fingers"), self.safety.get_safety_setup_last_offset())
+    self.assertEqual(ffi.offsetof("SafetyState", "heartbeat_engaged_mads_mismatches"), self.safety.get_heartbeat_engaged_mads_mismatches_offset())
+    self.assertEqual(ffi.offsetof("SafetySetup", "tesla_mads_screen_button_fingers"), self.safety.get_tesla_mads_screen_button_fingers_offset())
 
   def test_lateral_decision_mismatch(self):
     # B allows lateral alone, so it allows the angle command A blocks
     angle_cmd = common.make_msg(0, 0x488, dat=b"\x40\x00\x20\x00")
     self.assertFalse(self.safety.safety_tx_hook(angle_cmd))
     self.assertFalse(self.safety.safety_redundancy_fault)
-    state = common.state_buffer("safety_b")
-    byte = ffi.offsetof("SafetyCopy", "state") + ffi.offsetof("SafetyState", "controls_allowed_lateral")
-    state[byte] = b"\x01"
+    self._flip_b(ffi.offsetof("SafetyState", "controls_allowed_lateral") * 8)
     self.assertFalse(self.safety.safety_tx_hook(angle_cmd))
-    self.assertTrue(self.safety.safety_redundancy_fault)
-    self.assertEqual(common.state_buffer("safety_a")[:], common.state_buffer("safety_b")[:])
-    self.safety.safety_redundancy_fault = False
+    self._assert_fault()
 
   def test_mads_settings_survive_mode_change(self):
     # set before the safety mode like the alternative experience, the MADS state starts over

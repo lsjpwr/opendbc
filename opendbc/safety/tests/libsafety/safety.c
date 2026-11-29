@@ -405,11 +405,11 @@ int get_safety_state_mads_offset(void){
   return offsetof(SafetyState, m_mads_state);
 }
 
-int get_safety_state_last_offset(void){
+int get_heartbeat_engaged_mads_mismatches_offset(void){
   return offsetof(SafetyState, heartbeat_engaged_mads_mismatches);
 }
 
-int get_safety_setup_last_offset(void){
+int get_tesla_mads_screen_button_fingers_offset(void){
   return offsetof(SafetySetup, tesla_mads_screen_button_fingers);
 }
 
