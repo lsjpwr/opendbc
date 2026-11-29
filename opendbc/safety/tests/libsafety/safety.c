@@ -392,6 +392,23 @@ int get_gas_interceptor_prev(void){
   return safety.gas_interceptor_prev;
 }
 
+// the C layout of the copies, for the cffi layout test
+int get_safety_copy_size(void){
+  return sizeof(SafetyCopy);
+}
+
+int get_safety_state_mads_offset(void){
+  return offsetof(SafetyState, m_mads_state);
+}
+
+int get_safety_state_last_offset(void){
+  return offsetof(SafetyState, heartbeat_engaged_mads_mismatches);
+}
+
+int get_safety_setup_last_offset(void){
+  return offsetof(SafetySetup, tesla_mads_screen_button_fingers);
+}
+
 // a deeper frame of junk on the stack the next call at this depth reuses
 void dirty_stack(void){
   volatile uint8_t junk[4096];

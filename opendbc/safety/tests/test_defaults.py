@@ -298,5 +298,41 @@ class TestSafetyConfigs(unittest.TestCase):
           self.assertTrue(m.ignore_quality_flag or hooks.get_quality_flag_valid != ffi.NULL)
 
 
+# sunnypilot: the MADS state and settings are in both copies
+class TestSafetyCopiesSP(common.SafetyTestBase):
+  SAFETY_MODEL = CarParams.SafetyModel.tesla
+
+  def test_cffi_layout(self):
+    # the packed MADS enums are one byte for cffi too, the redundancy tests rely on the same layout
+    self.assertEqual(ffi.sizeof("SafetyCopy"), self.safety.get_safety_copy_size())
+    self.assertEqual(ffi.offsetof("SafetyState", "m_mads_state"), self.safety.get_safety_state_mads_offset())
+    self.assertEqual(ffi.offsetof("SafetyState", "heartbeat_engaged_mads_mismatches"), self.safety.get_safety_state_last_offset())
+    self.assertEqual(ffi.offsetof("SafetySetup", "tesla_mads_screen_button_fingers"), self.safety.get_safety_setup_last_offset())
+
+  def test_lateral_decision_mismatch(self):
+    # B allows lateral alone, so it allows the angle command A blocks
+    angle_cmd = common.make_msg(0, 0x488, dat=b"\x40\x00\x20\x00")
+    self.assertFalse(self.safety.safety_tx_hook(angle_cmd))
+    self.assertFalse(self.safety.safety_redundancy_fault)
+    state = common.state_buffer("safety_b")
+    byte = ffi.offsetof("SafetyCopy", "state") + ffi.offsetof("SafetyState", "controls_allowed_lateral")
+    state[byte] = b"\x01"
+    self.assertFalse(self.safety.safety_tx_hook(angle_cmd))
+    self.assertTrue(self.safety.safety_redundancy_fault)
+    self.assertEqual(common.state_buffer("safety_a")[:], common.state_buffer("safety_b")[:])
+    self.safety.safety_redundancy_fault = False
+
+  def test_mads_settings_survive_mode_change(self):
+    # set before the safety mode like the alternative experience, the MADS state starts over
+    self.safety.set_mads_params(True, False, True)
+    self.safety.set_controls_allowed_lateral(True)
+    self.safety.set_safety_hooks(CarParams.SafetyModel.tesla, 0)
+    self.assertTrue(self.safety.get_enable_mads())
+    self.assertTrue(self.safety.get_pause_lateral_on_brake())
+    self.assertFalse(self.safety.get_controls_allowed_lateral())
+    self.assertEqual(-1, self.safety.get_mads_button_press())
+    self.safety.safety_tick()
+    self.assertFalse(self.safety.safety_redundancy_fault)
+
 if __name__ == "__main__":
   unittest.main()
