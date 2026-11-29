@@ -80,7 +80,7 @@ class CAR(Platforms):
 
 FW_QUERY_CONFIG = FwQueryConfig(
   # ASCII version string (DID 0xF195, HW3/HW4), or binary application software id (DID 0xF181, HW4 gen2)
-  fw_version_regex=br"(?:.+,[EYX]\d?[A-Z]*\d{3}\.\d+(?:\.\d+)?|\x01\x01[\x00-\xff]{17})",
+  fw_version_regex=br"(?:.+,[EYX]\d?[A-Z]*(?:\.[A-Z]\d+\.)?\d{3}\.\d+(?:\.\d+)?|\x01\x01[\x00-\xff]{17})",
   requests=[
     Request(
       [StdQueries.TESTER_PRESENT_REQUEST, StdQueries.SUPPLIER_SOFTWARE_VERSION_REQUEST],
