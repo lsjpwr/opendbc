@@ -392,6 +392,10 @@ int get_gas_interceptor_prev(void){
   return safety.gas_interceptor_prev;
 }
 
+bool get_wake_on_can(void){
+  return wake_on_can;
+}
+
 // the C layout of the copies, for the cffi layout test
 int get_safety_copy_size(void){
   return sizeof(SafetyCopy);
