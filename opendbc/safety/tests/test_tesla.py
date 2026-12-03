@@ -440,6 +440,16 @@ class TestTeslaLongitudinalSafety(TestTeslaSafetyBase):
     self.assertFalse(self._tx(self._long_control_msg(set_speed=0, accel_limits=(-0.6, -1.1))))
     self.assertFalse(self._tx(self._long_control_msg(set_speed=0, accel_limits=(-0.1, -0.1))))
 
+  def test_accel_with_gas(self):
+    # Tesla's DI puts the driver's pedal over DAS_control, so openpilot keeps its accel through a gas override
+    self.safety.set_controls_allowed(True)
+    self._rx(self._user_gas_msg(self.GAS_PRESSED_THRESHOLD + 1))
+    self.assertFalse(self.safety.get_longitudinal_allowed())
+    self.assertTrue(self._tx(self._accel_msg(-2.)))
+    self.assertFalse(self._tx(self._accel_msg(-4.)))
+    self.safety.set_controls_allowed(False)
+    self.assertFalse(self._tx(self._accel_msg(-2.)))
+
 
 class TestTeslaFSD14LongitudinalSafety(TestTeslaLongitudinalSafety):
   SAFETY_PARAM = TeslaSafetyFlags.LONG_CONTROL | TeslaSafetyFlags.FSD_14
@@ -460,22 +470,38 @@ class TestTeslaIgnition(common.SafetyTestBase):
                                             "buckleStatus": 1 if buckled else 0,
                                             "anyDoorOpen": 1 if door_open else 0})
 
+  def _ui_seen(self, buckled=True, door_open=False):
+    # gears are read only once Tesla's 7-byte UI_warning has been heard: Subaru Global's Steering_Torque_2 is also 0x118
+    for counter in (14, 15):
+      self.safety.ignition_can_hook(self._ui_msg(counter, buckled, door_open))
+
+  def test_no_gear_ignition_without_ui_warning(self):
+    for counter in range(4):
+      self.safety.ignition_can_hook(self._gear_msg(counter, 4))
+    self.assertFalse(self.safety.get_ignition_can())
+    self._ui_seen()
+    self.safety.ignition_can_hook(self._gear_msg(4, 4))
+    self.assertTrue(self.safety.get_ignition_can())
+
   # DI_gear=4 (D) -> ignition on (counter-gated)
   def test_ignition_on_drive(self):
     for i in range(16):
       self.safety.init_tests()
+      self._ui_seen()
       self.safety.ignition_can_hook(self._gear_msg(i, 4))
       self.assertFalse(self.safety.get_ignition_can())
       self.safety.ignition_can_hook(self._gear_msg((i + 1) % 16, 4))
       self.assertTrue(self.safety.get_ignition_can())
 
   def test_ignition_on_reverse(self):
+    self._ui_seen()
     self.safety.ignition_can_hook(self._gear_msg(0, 2))
     self.assertFalse(self.safety.get_ignition_can())
     self.safety.ignition_can_hook(self._gear_msg(1, 2))
     self.assertTrue(self.safety.get_ignition_can())
 
   def test_ignition_on_neutral(self):
+    self._ui_seen()
     self.safety.ignition_can_hook(self._gear_msg(0, 3))
     self.assertFalse(self.safety.get_ignition_can())
     self.safety.ignition_can_hook(self._gear_msg(1, 3))
@@ -492,6 +518,7 @@ class TestTeslaIgnition(common.SafetyTestBase):
     self.assertTrue(self.safety.get_ignition_can())
 
   def test_ignition_off_park_unlatched(self):
+    self._ui_seen()
     self.safety.ignition_can_hook(self._gear_msg(0, 4))
     self.safety.ignition_can_hook(self._gear_msg(1, 4))
     self.assertTrue(self.safety.get_ignition_can())
@@ -502,6 +529,7 @@ class TestTeslaIgnition(common.SafetyTestBase):
     self.assertFalse(self.safety.get_ignition_can())
 
   def test_ignition_off_park_door_open(self):
+    self._ui_seen()
     self.safety.ignition_can_hook(self._gear_msg(0, 4))
     self.safety.ignition_can_hook(self._gear_msg(1, 4))
     self.assertTrue(self.safety.get_ignition_can())
@@ -512,6 +540,7 @@ class TestTeslaIgnition(common.SafetyTestBase):
     self.assertFalse(self.safety.get_ignition_can())
 
   def test_ignition_off_park_door_open_unlatched(self):
+    self._ui_seen()
     self.safety.ignition_can_hook(self._gear_msg(0, 4))
     self.safety.ignition_can_hook(self._gear_msg(1, 4))
     self.assertTrue(self.safety.get_ignition_can())
