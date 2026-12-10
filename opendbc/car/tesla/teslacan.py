@@ -18,8 +18,9 @@ class TeslaCAN:
 
   def create_steering_control(self, angle, enabled, control_type):
     # On FSD 14+, ANGLE_CONTROL behavior changed to allow user winddown while actuating.
-    # with openpilot, after overriding w/ ANGLE_CONTROL the wheel snaps back to the original angle abruptly
-    # so we now use LANE_KEEP_ASSIST to match stock FSD.
+    # with openpilot, after overriding w/ ANGLE_CONTROL the wheel snaps back to the original angle abruptly,
+    # so upstream's coop steering uses LANE_KEEP_ASSIST to match stock FSD. korea-dev's sends ANGLE_CONTROL
+    # (coop_steering.py); get_steer_ctrl_type swaps the two on FSD_14 cars, and no fingerprint sets FSD_14.
     # see carstate.py for more details
     values = {
       "DAS_steeringAngleRequest": -angle,

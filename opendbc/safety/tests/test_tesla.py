@@ -243,7 +243,7 @@ class TestTeslaSafetyBase(common.CarSafetyTest, common.AngleSteeringSafetyTest, 
       self.assertEqual(self.LONGITUDINAL, self._tx(self._long_control_msg(0, acc_state=self.acc_states["ACC_ON"])))
 
   def test_steering_control_type(self):
-    # Angle control and LANE_KEEP_ASSIST (cooperative steering) are allowed, EMERGENCY_LANE_KEEP and FSD aren't
+    # ANGLE_CONTROL and LANE_KEEP_ASSIST (upstream's cooperative steering) are allowed, EMERGENCY_LANE_KEEP and FSD aren't
     self.safety.set_controls_allowed(True)
     for steer_control_type in range(8):
       should_tx = steer_control_type in (self.steer_control_types["NONE"],
