@@ -220,7 +220,9 @@ BO_ 599 DI_speed: 8 PARTY
  SG_ DI_speedChecksum : 0|8@1+ (1,0) [0|255] ""  park
 
 BO_ 605 DAS_road: 6 XXX
- SG_ DAS_stopLineDist : 16|8@1+ (0.5,0) [0|127.5] "m" XXX
+ SG_ DAS_roadControlSource : 9|2@1+ (1,0) [0|3] "" XXX
+ SG_ DAS_roadControlType : 11|5@1+ (1,0) [0|31] "" XXX
+ SG_ DAS_stopLineDist : 16|8@1+ (1,0) [0|255] "m" XXX
  SG_ DAS_trafficLightColor : 26|3@0+ (1,0) [0|7] "" XXX
 
 BO_ 1160 DAS_steeringControl: 4 PARTY
@@ -360,6 +362,7 @@ BO_ 325 ESP_status: 8 PARTY
  SG_ ESP_yawRateQF : 26|1@1+ (1,0) [0|0] ""  X
 
 CM_ BO_ 605 "Bytes change when toggling between FSD and AP, as well as Traffic Light and Stop Sign Control in TACC";
+CM_ SG_ 605 DAS_stopLineDist "Distance to the stop line of the control in DAS_roadControlType. 1 m per count, checked against wheel speed on a Model Y Juniper with HW4. Wraps below 0: 254, 253 and 252 follow 0 as the car goes 1 to 3 m past the line, though a control that far away reads the same. Also 254 with no control";
 CM_ BO_ 485 "2026+ Model Y (Juniper) only";
 CM_ BO_ 921 "2026+ Model Y (Juniper) only, replaces DAS_status (0x39b)";
 
@@ -431,7 +434,9 @@ VAL_ 280 DI_immobilizerState 2 "DI_IMM_STATE_AUTHENTICATING" 0 "DI_IMM_STATE_INI
 VAL_ 280 DI_gear 1 "DI_GEAR_P" 0 "DI_GEAR_INVALID" 7 "DI_GEAR_SNA" 2 "DI_GEAR_R" 3 "DI_GEAR_N" 4 "DI_GEAR_D" ;
 VAL_ 280 DI_brakePedalState 2 "INVALID" 0 "OFF" 1 "ON" ;
 VAL_ 280 DI_systemState 5 "DI_SYS_ENABLE" 1 "DI_SYS_IDLE" 2 "DI_SYS_STANDBY" 0 "DI_SYS_UNAVAILABLE" 3 "DI_SYS_FAULT" 4 "DI_SYS_ABORT" ;
-VAL_ 605 DAS_trafficLightColor 0 "NONE" 1 "RED" 2 "GREEN" 3 "YELLOW" ;
+VAL_ 605 DAS_roadControlSource 0 "NONE" 1 "MAP" 2 "VISION" 3 "MAP_AND_VISION" ;
+VAL_ 605 DAS_roadControlType 0 "NONE" 3 "TRAFFIC_LIGHT" 5 "CROSSWALK" 20 "T_IMPLICIT_BY_GEOM" 22 "T_ARM" ;
+VAL_ 605 DAS_trafficLightColor 0 "NONE" 1 "RED" 2 "GREEN" 3 "YELLOW" 4 "OFF" ;
 VAL_ 697 DAS_accelMax 511 "SNA" ;
 VAL_ 697 DAS_accelMin 511 "SNA" ;
 VAL_ 697 DAS_jerkMax 255 "SNA" ;

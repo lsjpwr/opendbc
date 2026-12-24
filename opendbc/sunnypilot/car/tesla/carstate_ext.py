@@ -11,6 +11,7 @@ from opendbc.can import CANDefine
 from opendbc.can.parser import CANParser
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.tesla.values import DBC, CANBUS, TeslaFlags
+from opendbc.sunnypilot.car.tesla.traffic_light import TrafficLightParser
 from opendbc.sunnypilot.car.tesla.values import TeslaFlagsSP
 
 ButtonType = structs.CarState.ButtonEvent.Type
@@ -60,9 +61,12 @@ class CarStateExt:
         elif speed_units == "MPH":
           ret_sp.speedLimit = speed_limit * CV.MPH_TO_MS
 
+    ret_sp.trafficLight = can_parsers[Bus.cam].traffic_light()
+
   @staticmethod
   def get_parser(CP: structs.CarParams, CP_SP: structs.CarParamsSP) -> dict[StrEnum, CANParser]:
-    messages = {}
+    # on the same bus as Bus.ap_party, but apart from it: this one drops frames of the wrong length and is never missing
+    messages = {Bus.cam: TrafficLightParser(DBC[CP.carFingerprint][Bus.party])}
 
     if CP_SP.flags & TeslaFlagsSP.HAS_VEHICLE_BUS:
       messages[Bus.adas] = CANParser(DBC[CP.carFingerprint][Bus.adas], [], CANBUS.vehicle)

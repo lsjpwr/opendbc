@@ -166,3 +166,25 @@ class CarControlSP:
 @auto_dataclass
 class CarStateSP:
   speedLimit: float = auto_field()
+  trafficLight: 'CarStateSP.TrafficLight' = field(default_factory=lambda: CarStateSP.TrafficLight())
+
+  @auto_dataclass
+  class TrafficLight:
+    valid: bool = auto_field()
+    monoTime: int = auto_field()
+    color: 'CarStateSP.TrafficLight.Color' = field(default_factory=lambda: CarStateSP.TrafficLight.Color.none)
+    source: 'CarStateSP.TrafficLight.Source' = field(default_factory=lambda: CarStateSP.TrafficLight.Source.none)
+    stopLineDistance: float = field(default=float("nan"))
+
+    class Color(StrEnum):
+      none = auto()
+      red = auto()
+      green = auto()
+      yellow = auto()
+      off = auto()
+
+    class Source(StrEnum):
+      none = auto()
+      map = auto()
+      vision = auto()
+      mapAndVision = auto()
