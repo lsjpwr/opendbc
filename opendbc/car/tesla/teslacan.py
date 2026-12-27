@@ -10,6 +10,16 @@ def get_steer_ctrl_type(flags: int, ctrl_type: int) -> int:
     return ctrl_type
 
 
+def boost_light_decel(accel: float, v_ego: float) -> float:
+  # The car holds about -0.045 m/s^2 until a decel command passes about 0.014 * v_ego, then quickly catches up with it
+  # (Model Y Juniper, Oct-Dec 2026 logs), so ask for a bit more there. Past 0.021 * v_ego it needs no help, and the capped
+  # extra is too small for commands lighter than about 0.014 * v_ego - 0.10 (0.25 at 90 km/h): those still do little.
+  # Commands down to -0.10 stay as they are and the extra fades in until -0.20: in simulation, starting closer to 0 or a
+  # higher cap made the car switch between gas and brake more often.
+  fade_in = min(max((-accel - 0.10) / 0.10, 0.0), 1.0)
+  return accel - min(fade_in * max(0.014 * v_ego + 0.67 * accel, 0.0), 0.10)
+
+
 class TeslaCAN:
   def __init__(self, CP, packer):
     self.CP = CP
@@ -31,6 +41,7 @@ class TeslaCAN:
     return self.packer.make_can_msg("DAS_steeringControl", CANBUS.party, values)
 
   def create_longitudinal_command(self, acc_state, accel, counter, v_ego, active, cruise_override):
+    accel = boost_light_decel(accel, v_ego)
     set_speed = min(max(v_ego + accel, 0) * CV.MS_TO_KPH, 400)
 
     # ramping max jerk fixes jerkiness after gas override when above max speed
